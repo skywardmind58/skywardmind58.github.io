@@ -1,0 +1,351 @@
+---
+import Terminal from './Terminal.astro';
+
+interface Node {
+  id: string;
+  x: number;
+  y: number;
+  title: string;
+  sub: string;
+  color: string;
+  info: string;
+}
+const W = 120;
+const H = 50;
+const nodes: Node[] = [
+  { id: 'client', x: 70, y: 210, title: 'Client', sub: 'web · mobile', color: '#c9d1d9', info: 'Web and mobile apps talk to one versioned API surface, never directly to internal services.' },
+  { id: 'gateway', x: 225, y: 210, title: 'API gateway', sub: 'auth · limits', color: '#58a6ff', info: 'Single entry point: OAuth, rate limiting, request validation and routing.' },
+  { id: 'core', x: 395, y: 100, title: 'Core service', sub: 'REST · gRPC', color: '#3fb950', info: 'Stateless services scale horizontally behind the gateway; contracts are tested in CI.' },
+  { id: 'ai', x: 395, y: 210, title: 'AI inference', sub: 'LLM · RAG', color: '#bc8cff', info: 'Model serving with retrieval, guardrails and evals; heavy work goes async through the bus.' },
+  { id: 'search', x: 395, y: 320, title: 'Search', sub: 'vector · text', color: '#7FC8A9', info: 'Hybrid keyword and vector search with cache-first reads.' },
+  { id: 'bus', x: 565, y: 150, title: 'Event bus', sub: 'async events', color: '#ff9f43', info: 'Events decouple producers from consumers, so one slow dependency never blocks checkout.' },
+  { id: 'workers', x: 565, y: 280, title: 'Workers', sub: 'retry-safe', color: '#ff9f43', info: 'Retry-safe consumers with idempotency keys and dead-letter queues.' },
+  { id: 'db', x: 730, y: 100, title: 'Postgres', sub: 'primary store', color: '#6B9BD8', info: 'Relational source of truth with migrations, backups and read replicas.' },
+  { id: 'cache', x: 730, y: 210, title: 'Redis', sub: 'cache · locks', color: '#FF4438', info: 'Hot reads, sessions and distributed locks.' },
+  { id: 'vector', x: 730, y: 320, title: 'Vector store', sub: 'embeddings', color: '#bc8cff', info: 'Embeddings for retrieval, refreshed by background workers.' },
+];
+const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+
+const edgeList: [string, string][] = [
+  ['client', 'gateway'],
+  ['gateway', 'core'],
+  ['gateway', 'ai'],
+  ['gateway', 'search'],
+  ['core', 'db'],
+  ['core', 'bus'],
+  ['ai', 'bus'],
+  ['ai', 'vector'],
+  ['search', 'cache'],
+  ['search', 'vector'],
+  ['bus', 'workers'],
+  ['workers', 'db'],
+  ['workers', 'vector'],
+  ['core', 'cache'],
+];
+const edgePath = (a: Node, b: Node) => {
+  if (Math.abs(a.x - b.x) < 5) {
+    const [top, bot] = a.y < b.y ? [a, b] : [b, a];
+    return `M${top.x} ${top.y + H / 2} L${bot.x} ${bot.y - H / 2}`;
+  }
+  const x1 = a.x + W / 2;
+  const x2 = b.x - W / 2;
+  const mx = (x1 + x2) / 2;
+  return `M${x1} ${a.y} C${mx} ${a.y} ${mx} ${b.y} ${x2} ${b.y}`;
+};
+const edges = edgeList.map(([a, b]) => ({ id: `${a}-${b}`, d: edgePath(byId[a], byId[b]) }));
+
+const routes = [
+  ['client-gateway', 'gateway-core', 'core-db'],
+  ['client-gateway', 'gateway-core', 'core-cache'],
+  ['client-gateway', 'gateway-core', 'core-bus', 'bus-workers', 'workers-db'],
+  ['client-gateway', 'gateway-ai', 'ai-vector'],
+  ['client-gateway', 'gateway-ai', 'ai-bus', 'bus-workers', 'workers-vector'],
+  ['client-gateway', 'gateway-search', 'search-cache'],
+  ['client-gateway', 'gateway-search', 'search-vector'],
+];
+const RAIL_Y = 420;
+---
+
+<section id="how-i-build" class="relative py-24 sm:py-32" aria-labelledby="build-title">
+  <div class="container-x">
+    <div class="grid gap-6 lg:grid-cols-[1fr_1fr] lg:items-end" data-reveal>
+      <div>
+        <span class="eyebrow">03 · How I build</span>
+        <h2 id="build-title" class="section-title">Systems built to be observed.</h2>
+      </div>
+      <p class="lead lg:mt-0 lg:justify-self-end lg:text-right">
+        A reference shape for the platforms I design: one front door, stateless services, async work through events, and
+        telemetry on every hop. Hover a component.
+      </p>
+    </div>
+
+    <div class="mt-14 grid grid-cols-1 gap-5 lg:grid-cols-[1.6fr_1fr]">
+      <figure class="arch relative overflow-hidden rounded-[1.5rem] border border-white/[0.07]" data-reveal>
+        <div class="overflow-x-auto">
+          <svg id="arch" viewBox="0 0 800 460" class="block w-full min-w-[640px]" role="img" aria-labelledby="arch-desc">
+            <desc id="arch-desc">
+              Diagram: client to API gateway to core, AI inference and search services; services use Postgres, Redis and a
+              vector store; an event bus feeds idempotent workers; everything reports to an observability rail inside a
+              zero-trust perimeter.
+            </desc>
+            <defs>
+              <pattern id="arch-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <circle cx="1" cy="1" r="1" fill="rgba(255,255,255,0.06)"></circle>
+              </pattern>
+              <linearGradient id="rail" x1="0" x2="1">
+                <stop offset="0" stop-color="#58a6ff"></stop><stop offset=".5" stop-color="#bc8cff"></stop><stop offset="1" stop-color="#ff6b9d"></stop>
+              </linearGradient>
+            </defs>
+            <rect width="800" height="460" fill="url(#arch-grid)"></rect>
+
+            <!-- zero-trust perimeter -->
+            <rect class="perimeter" x="158" y="44" width="630" height="330" rx="22"></rect>
+            <g transform="translate(176 36)">
+              <rect x="-8" y="-9" width="150" height="18" rx="9" fill="#0b0f19"></rect>
+              <path d="M-1 -2v-2a4 4 0 0 1 8 0v2" stroke="#ff6b9d" stroke-width="1.5" fill="none"></path>
+              <rect x="-2.5" y="-2" width="11" height="8" rx="2" fill="#ff6b9d"></rect>
+              <text x="14" y="4" class="lbl" fill="#ff6b9d">zero-trust perimeter</text>
+            </g>
+
+            <!-- observability rail -->
+            {nodes.filter((n) => n.id !== 'client').map((n) => (
+              <path class="tap" d={`M${n.x} ${n.y + H / 2} V${RAIL_Y - 8}`} />
+            ))}
+            <rect x="150" y={RAIL_Y - 8} width="640" height="16" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)"></rect>
+            <path class="rail-beat" d={`M160 ${RAIL_Y} h120 l8 -6 l8 12 l8 -10 l6 4 h170 l8 -6 l8 12 l8 -10 l6 4 h220`} stroke="url(#rail)"></path>
+            <text x="470" y={RAIL_Y + 28} text-anchor="middle" class="lbl" fill="#8b949e">observability · metrics · logs · traces · alerts</text>
+
+            <!-- edges -->
+            {edges.map((e) => <path id={`e-${e.id}`} class="edge" d={e.d} />)}
+
+            <!-- nodes -->
+            {nodes.map((n) => (
+              <g class="node" id={`n-${n.id}`} tabindex="0" data-info={n.info} data-title={n.title} style={`--c:${n.color}`} transform={`translate(${n.x - W / 2} ${n.y - H / 2})`}>
+                <rect class="node__box" width={W} height={H} rx="12" />
+                <circle cx="14" cy={H / 2} r="4" class="node__led" />
+                <text x="26" y="21" class="node__title">{n.title}</text>
+                <text x="26" y="37" class="node__sub">{n.sub}</text>
+              </g>
+            ))}
+
+            <g id="packets"></g>
+          </svg>
+        </div>
+        <figcaption class="arch__caption">
+          <span class="arch__dot" aria-hidden="true"></span>
+          <span><strong id="arch-title" class="text-white">Live traffic</strong> <span id="arch-info" class="text-soft/75">Requests flow through the system in real time. Hover or focus a component to see its role.</span></span>
+        </figcaption>
+      </figure>
+
+      <div data-reveal style="--reveal-delay:120ms">
+        <Terminal />
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .arch {
+    background:
+      radial-gradient(60% 60% at 50% 45%, rgb(124 92 255 / 0.12), transparent 70%),
+      linear-gradient(180deg, #0e1224, #080b16);
+  }
+  .perimeter {
+    fill: none;
+    stroke: rgb(255 107 157 / 0.35);
+    stroke-width: 1.2;
+    stroke-dasharray: 6 6;
+    animation: g-dash2 6s linear infinite;
+  }
+  @keyframes g-dash2 {
+    to {
+      stroke-dashoffset: -120;
+    }
+  }
+  .lbl {
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .tap {
+    fill: none;
+    stroke: rgb(255 255 255 / 0.07);
+    stroke-dasharray: 2 4;
+  }
+  .rail-beat {
+    fill: none;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 60 600;
+    animation: beat 3.5s linear infinite;
+  }
+  @keyframes beat {
+    from {
+      stroke-dashoffset: 660;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .edge {
+    fill: none;
+    stroke: rgb(255 255 255 / 0.13);
+    stroke-width: 1.4;
+  }
+  .node {
+    cursor: default;
+    outline: none;
+  }
+  .node__box {
+    fill: #0d1222;
+    stroke: color-mix(in srgb, var(--c) 45%, transparent);
+    stroke-width: 1.2;
+    transition:
+      fill 0.3s,
+      stroke 0.3s;
+  }
+  .node__led {
+    fill: var(--c);
+    filter: drop-shadow(0 0 4px var(--c));
+  }
+  .node__title {
+    font-size: 12.5px;
+    font-weight: 700;
+    fill: #f0f6fc;
+  }
+  .node__sub {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    fill: #8b949e;
+  }
+  .node.is-hit .node__box,
+  .node:hover .node__box,
+  .node:focus-visible .node__box {
+    fill: color-mix(in srgb, var(--c) 16%, #0d1222);
+    stroke: var(--c);
+  }
+  .node.is-hit .node__led {
+    animation: led 0.5s ease-out;
+  }
+  @keyframes led {
+    50% {
+      r: 6;
+    }
+  }
+  .arch__caption {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    min-height: 4.5rem;
+    padding: 1rem 1.25rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    border-top: 1px solid rgb(255 255 255 / 0.06);
+    background: rgb(255 255 255 / 0.015);
+  }
+  .arch__dot {
+    flex-shrink: 0;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin-top: 0.45rem;
+    border-radius: 999px;
+    background: var(--cap, #3fb950);
+    box-shadow: 0 0 10px var(--cap, #3fb950);
+  }
+</style>
+
+<script define:vars={{ routes }}>
+  /* define:vars makes this an inline script; keep it dependency-free */
+  const svg = document.getElementById('arch');
+  const layer = document.getElementById('packets');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const colors = ['#58a6ff', '#3fb950', '#bc8cff', '#ff9f43', '#ff6b9d', '#7FC8A9'];
+  const SPEED = 0.16; // px per ms
+  const edgeOf = (id) => document.getElementById('e-' + id);
+  const nodeOf = (id) => document.getElementById('n-' + id);
+  let visible = false;
+  let last = 0;
+  let spawnAt = 0;
+  const packets = [];
+
+  const spawn = () => {
+    const route = routes[(Math.random() * routes.length) | 0];
+    const color = colors[(Math.random() * colors.length) | 0];
+    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    dot.setAttribute('r', '3.6');
+    dot.setAttribute('fill', color);
+    dot.style.filter = `drop-shadow(0 0 5px ${color})`;
+    layer.appendChild(dot);
+    packets.push({ dot, route, seg: 0, dist: 0 });
+  };
+
+  const hit = (id) => {
+    const n = nodeOf(id);
+    if (!n) return;
+    n.classList.remove('is-hit');
+    void n.getBBox();
+    n.classList.add('is-hit');
+    setTimeout(() => n.classList.remove('is-hit'), 350);
+  };
+
+  const step = (now) => {
+    const dt = Math.min(now - last, 50);
+    last = now;
+    if (now > spawnAt) {
+      spawn();
+      spawnAt = now + 380 + Math.random() * 420;
+    }
+    for (let i = packets.length - 1; i >= 0; i--) {
+      const p = packets[i];
+      const path = edgeOf(p.route[p.seg]);
+      const len = path.getTotalLength();
+      p.dist += dt * SPEED;
+      if (p.dist >= len) {
+        hit(p.route[p.seg].split('-')[1]);
+        p.seg++;
+        p.dist = 0;
+        if (p.seg >= p.route.length) {
+          p.dot.remove();
+          packets.splice(i, 1);
+          continue;
+        }
+      }
+      const pt = edgeOf(p.route[p.seg]).getPointAtLength(p.dist);
+      p.dot.setAttribute('cx', pt.x);
+      p.dot.setAttribute('cy', pt.y);
+    }
+    if (visible) requestAnimationFrame(step);
+  };
+
+  if (!reduced) {
+    new IntersectionObserver(([e]) => {
+      const was = visible;
+      visible = e.isIntersecting;
+      if (visible && !was) {
+        last = performance.now();
+        requestAnimationFrame(step);
+      }
+    }).observe(svg);
+  }
+
+  /* caption follows hover / focus */
+  const title = document.getElementById('arch-title');
+  const info = document.getElementById('arch-info');
+  const cap = info.closest('figcaption');
+  const defaults = [title.textContent, info.textContent];
+  svg.querySelectorAll('.node').forEach((n) => {
+    const show = () => {
+      title.textContent = n.dataset.title;
+      info.textContent = n.dataset.info;
+      cap.style.setProperty('--cap', getComputedStyle(n).getPropertyValue('--c'));
+    };
+    const reset = () => {
+      [title.textContent, info.textContent] = defaults;
+      cap.style.removeProperty('--cap');
+    };
+    n.addEventListener('mouseenter', show);
+    n.addEventListener('focus', show);
+    n.addEventListener('mouseleave', reset);
+    n.addEventListener('blur', reset);
+  });
+</script>

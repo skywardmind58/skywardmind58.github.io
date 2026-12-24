@@ -1,5 +1,8 @@
 ---
 import { formatDuration, formatMonth, initials, monthsBetween, work } from '../data/profile';
+import BrandIcon from './BrandIcon.astro';
+import JourneyMap from './JourneyMap.astro';
+import CareerChart from './CareerChart.astro';
 
 const accents = ['#58a6ff', '#3fb950', '#bc8cff', '#ff9f43', '#ff6b9d'];
 const first = work[work.length - 1].start.slice(0, 4);
@@ -9,13 +12,18 @@ const first = work[work.length - 1].start.slice(0, 4);
   <div class="container-x">
     <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between" data-reveal>
       <div class="max-w-2xl">
-        <span class="eyebrow">03 · Experience</span>
+        <span class="eyebrow">05 · Experience</span>
         <h2 id="exp-title" class="section-title">Where I've shipped.</h2>
       </div>
       <dl class="flex gap-8 font-mono text-sm">
         <div><dt class="text-muted">since</dt><dd class="text-2xl font-semibold text-white">{first}</dd></div>
         <div><dt class="text-muted">organizations</dt><dd class="text-2xl font-semibold text-white">{work.length}</dd></div>
       </dl>
+    </div>
+
+    <div class="mt-14 grid grid-cols-1 gap-5">
+      <JourneyMap />
+      <CareerChart />
     </div>
 
     <ol id="timeline" class="timeline relative mt-16" style="--fill: 0">
@@ -33,7 +41,9 @@ const first = work[work.length - 1].start.slice(0, 4);
               </time>
               <article class="job card" data-tilt>
                 <div class="card__body flex items-center gap-4 p-5 sm:gap-5 sm:p-6">
-                  <span class="job__mark" aria-hidden="true">{initials(job.company)}</span>
+                  <span class:list={['job__mark', job.logo && 'job__mark--logo']} aria-hidden="true">
+                    {job.logo ? <BrandIcon slug={job.logo} color="#fff" size={22} /> : initials(job.company)}
+                  </span>
                   <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <h3 class="text-lg font-bold tracking-tight text-white sm:text-xl">{job.company}</h3>
@@ -126,6 +136,10 @@ const first = work[work.length - 1].start.slice(0, 4);
     color: var(--accent);
     background: color-mix(in srgb, var(--accent) 12%, transparent);
     border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .job__mark--logo {
+    background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 30%, #0b0f19), #0b0f19);
+    box-shadow: 0 0 24px -8px var(--accent);
   }
   .job__dur {
     flex-shrink: 0;

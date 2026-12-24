@@ -1,0 +1,149 @@
+---
+/**
+ * A scripted terminal session. Lines starting with "$ " are typed as commands;
+ * others print as output. Markup tokens: [ok] [warn] [dim] [acc] ... [/].
+ */
+const script = [
+  '$ git push origin main',
+  '[dim]→ pipeline started on[/] [acc]main[/]',
+  '  [ok]✓[/] lint & typecheck        [dim]3.2s[/]',
+  '  [ok]✓[/] unit + contract tests   [dim]412 passed[/]',
+  '  [ok]✓[/] dependency scan         [dim]0 critical[/]',
+  '  [ok]✓[/] container build         [dim]sha 9f2c1e[/]',
+  '$ terraform plan -out=release.tfplan',
+  '  [dim]Plan:[/] [ok]2 to add[/], [warn]1 to change[/], 0 to destroy',
+  '$ kubectl argo rollouts promote api',
+  '  canary [acc]10%[/]  [dim]error rate 0.02% · p99 118ms[/]  [ok]healthy[/]',
+  '  canary [acc]50%[/]  [dim]error rate 0.01% · p99 112ms[/]  [ok]healthy[/]',
+  '  rollout [acc]100%[/] [ok]✓ promoted[/]',
+  '$ curl -s https://api.internal/healthz',
+  '  {"status":"[ok]ok[/]","version":"[acc]2.14.0[/]","uptime":"[dim]99.99%[/]"}',
+];
+const toHtml = (s: string) =>
+  s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/\[(ok|warn|dim|acc)\]/g, '<span class="t-$1">')
+    .replace(/\[\/\]/g, '</span>');
+const lines = script.map((l) => (l.startsWith('$ ') ? { cmd: true, text: l.slice(2) } : { cmd: false, html: toHtml(l) }));
+---
+
+<div class="term h-full" aria-label="Example deployment session" role="img">
+  <div class="term__bar">
+    <span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+    <span class="term__title">release.sh — zsh</span>
+    <span class="term__status"><span class="term__led"></span>live</span>
+  </div>
+  <div class="term__body" id="term-body" data-lines={JSON.stringify(lines)}>
+    {
+      lines.map((l) =>
+        l.cmd ? (
+          <div class="ln"><span class="t-prompt">❯</span> <span class="t-cmd">{l.text}</span></div>
+        ) : (
+          <div class="ln" set:html={l.html} />
+        ),
+      )
+    }
+  </div>
+</div>
+
+<style>
+  .term {
+    display: flex;
+    flex-direction: column;
+    min-height: 24rem;
+    overflow: hidden;
+    border-radius: 1.5rem;
+    background: linear-gradient(180deg, #0c1020, #070a14);
+    border: 1px solid rgb(255 255 255 / 0.08);
+    box-shadow:
+      0 30px 80px -40px rgb(188 140 255 / 0.45),
+      inset 0 1px 0 rgb(255 255 255 / 0.05);
+  }
+  .term__bar {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.06);
+    background: rgb(255 255 255 / 0.02);
+  }
+  .dot {
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 999px;
+    opacity: 0.85;
+  }
+  .term__title {
+    flex: 1;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-muted);
+  }
+  .term__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--color-leaf);
+  }
+  .term__led {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 999px;
+    background: var(--color-leaf);
+    animation: blink 1.6s steps(1) infinite;
+  }
+  .term__body {
+    flex: 1;
+    padding: 1.1rem 1.2rem 1.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.75;
+    color: #c9d1d9;
+    white-space: pre;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  @media (max-width: 640px) {
+    .term__body {
+      font-size: 0.68rem;
+    }
+  }
+  :global(.term .ln) {
+    min-height: 1.75em;
+  }
+  :global(.t-prompt) {
+    color: var(--color-violet);
+  }
+  :global(.t-cmd) {
+    color: #fff;
+  }
+  :global(.t-ok) {
+    color: #3fb950;
+  }
+  :global(.t-warn) {
+    color: #ff9f43;
+  }
+  :global(.t-dim) {
+    color: #6e7681;
+  }
+  :global(.t-acc) {
+    color: #79c0ff;
+  }
+  :global(.t-caret) {
+    display: inline-block;
+    width: 0.55em;
+    height: 1.1em;
+    vertical-align: -0.2em;
+    background: var(--color-violet);
+    animation: blink 1s steps(1) infinite;
+  }
+</style>
+
+<script>
+  import { runTerminal } from '../scripts/terminal';
+  runTerminal(document.getElementById('term-body')!);
+</script>

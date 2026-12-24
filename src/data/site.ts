@@ -109,3 +109,54 @@ export const domains: Domain[] = [
     ],
   },
 ];
+
+export type PrincipleGlyph = 'pulse' | 'lock' | 'breaker' | 'gears' | 'branch' | 'doc';
+
+export interface Principle {
+  title: string;
+  body: string;
+  glyph: PrincipleGlyph;
+  color: string;
+  wide?: boolean;
+}
+
+export const principles: Principle[] = [
+  {
+    title: 'Observability before optimization',
+    body: 'If a system cannot explain itself through metrics, logs and traces, it is not ready for production. Measure first, then make it fast.',
+    glyph: 'pulse',
+    color: '#58a6ff',
+    wide: true,
+  },
+  {
+    title: 'Secure by default',
+    body: 'Least privilege, secrets out of code, and threat models before features. The safe path should be the easy path.',
+    glyph: 'lock',
+    color: '#ff6b9d',
+  },
+  {
+    title: 'Design for failure',
+    body: 'Every dependency will fail. Timeouts, retries, idempotency and circuit breakers keep the blast radius small.',
+    glyph: 'breaker',
+    color: '#ff9f43',
+  },
+  {
+    title: 'Automate the toil',
+    body: 'Anything done twice by hand becomes a script; anything done three times becomes a pipeline.',
+    glyph: 'gears',
+    color: '#3fb950',
+  },
+  {
+    title: 'Small, reversible changes',
+    body: 'Short-lived branches, feature flags and progressive rollouts make shipping boring, which is exactly the goal.',
+    glyph: 'branch',
+    color: '#bc8cff',
+  },
+  {
+    title: 'Documentation is a feature',
+    body: 'Runbooks, API contracts and decision records are part of the product. The next engineer on call will thank you.',
+    glyph: 'doc',
+    color: '#7FC8A9',
+    wide: true,
+  },
+];

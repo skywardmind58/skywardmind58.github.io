@@ -1,0 +1,255 @@
+---
+import topoJson from 'us-atlas/states-albers-10m.json';
+import { feature, mesh } from 'topojson-client';
+import { geoAlbersUsa, geoPath } from 'd3-geo';
+import type { GeometryCollection, Topology } from 'topojson-specification';
+import { journey, formatMonth } from '../data/profile';
+
+// us-atlas "albers" files are pre-projected with geoAlbersUsa().scale(1300).translate([487.5, 305])
+const topo = topoJson as unknown as Topology<{ nation: GeometryCollection; states: GeometryCollection }>;
+const path = geoPath();
+const nation = path(feature(topo, topo.objects.nation)) ?? '';
+const borders = path(mesh(topo, topo.objects.states, (a, b) => a !== b)) ?? '';
+const project = geoAlbersUsa().scale(1300).translate([487.5, 305]);
+
+const stops = journey().map((s) => {
+  const [x, y] = project(s.coords) ?? [0, 0];
+  return { ...s, x, y, city: s.place.split(',')[0] };
+});
+
+// one marker per place, remembering every visit
+const places = new Map<string, { x: number; y: number; city: string; visits: typeof stops; home: boolean }>();
+for (const s of stops) {
+  const p = places.get(s.place) ?? { x: s.x, y: s.y, city: s.city, visits: [], home: false };
+  p.visits.push(s);
+  if (s.kind === 'home') p.home = true;
+  places.set(s.place, p);
+}
+
+// label placement tuned per city so neighbours in Illinois do not collide
+const labelPos: Record<string, [number, number, 'start' | 'end']> = {
+  Chicago: [12, -8, 'start'],
+  Shorewood: [-6, 20, 'end'],
+  'Urbana-Champaign': [12, 14, 'start'],
+  Ames: [-12, -6, 'end'],
+  Seattle: [12, 5, 'start'],
+  'College Station': [-12, 5, 'end'],
+  Plantation: [12, 12, 'start'],
+  Orlando: [-12, -6, 'end'],
+};
+
+const arcs = [];
+for (let i = 1; i < stops.length; i++) {
+  const a = stops[i - 1];
+  const b = stops[i];
+  if (a.place === b.place) continue;
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy);
+  // bend the arc "upwards" on screen, proportional to its length
+  let nx = -dy / len;
+  let ny = dx / len;
+  if (ny > 0) [nx, ny] = [-nx, -ny];
+  const k = Math.min(len * 0.28, 120);
+  arcs.push({ d: `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${(mx + nx * k).toFixed(1)} ${(my + ny * k).toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`, i: arcs.length });
+}
+const kindColor = { work: '#58a6ff', education: '#bc8cff', home: '#ff9f43' } as const;
+---
+
+<div class="journey grid grid-cols-1 overflow-hidden rounded-[1.5rem] border border-white/[0.07] lg:grid-cols-[1.75fr_1fr]" data-reveal>
+  <div class="relative flex items-center p-4 sm:p-6">
+    <p class="absolute bottom-5 left-6 z-10 hidden items-center sm:flex gap-2 font-mono text-xs text-muted">
+      <span class="size-1.5 rounded-full bg-amber"></span>journey · {stops.length - 1} moves
+    </p>
+    <svg viewBox="0 30 975 560" class="block w-full" role="img" aria-label="Map of the United States showing every city where I have worked or studied, connected in date order and ending in Orlando, Florida.">
+      <defs>
+        <pattern id="us-dots" width="9" height="9" patternUnits="userSpaceOnUse">
+          <circle cx="4.5" cy="4.5" r="1.5" fill="rgba(160,170,255,0.22)"></circle>
+        </pattern>
+        <linearGradient id="arc-grad" x1="0" x2="1">
+          <stop offset="0" stop-color="#58a6ff"></stop><stop offset=".5" stop-color="#bc8cff"></stop><stop offset="1" stop-color="#ff6b9d"></stop>
+        </linearGradient>
+        <filter id="soft-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"></feGaussianBlur></filter>
+      </defs>
+      <path d={nation} fill="url(#us-dots)" stroke="rgba(140,150,255,0.35)" stroke-width="1.2"></path>
+      <path d={borders} fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="0.8"></path>
+
+      {arcs.map((a) => (
+        <g style={`--i:${a.i}`}>
+          <path class="arc arc--glow" d={a.d} pathLength="1" filter="url(#soft-glow)" />
+          <path class="arc" d={a.d} pathLength="1" id={`arc-${a.i}`} />
+          <circle r="3" fill="#fff" class="comet">
+            <animateMotion dur="2.6s" repeatCount="indefinite" begin={`${2 + a.i * 0.45}s`} path={a.d} />
+          </circle>
+        </g>
+      ))}
+
+      {[...places.entries()].map(([place, p]) => {
+        const [lx, ly, anchor] = labelPos[p.city] ?? [12, 4, 'start'];
+        const color = p.home ? kindColor.home : p.visits.some((v) => v.kind === 'work') ? kindColor.work : kindColor.education;
+        return (
+          <g class:list={['place', p.home && 'place--home']} data-place={place} style={`--c:${color}`}>
+            <circle cx={p.x} cy={p.y} r={p.home ? 16 : 11} class="place__halo" />
+            <circle cx={p.x} cy={p.y} r={p.home ? 6 : 4.5} class="place__dot" />
+            <text x={p.x + lx} y={p.y + ly} text-anchor={anchor} class="place__label">{p.city}</text>
+          </g>
+        );
+      })}
+    </svg>
+  </div>
+
+  <ol class="stops border-t border-white/[0.06] p-5 lg:border-t-0 lg:border-l">
+    {
+      stops.map((s, i) => (
+        <li class="stop" data-place={s.place} style={`--c:${kindColor[s.kind]}`} tabindex="0">
+          <span class="stop__dot" />
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-sm font-semibold text-white">{s.label}</span>
+            <span class="block truncate text-xs text-muted">{s.place}</span>
+          </span>
+          <span class="shrink-0 font-mono text-[0.7rem] text-soft/60">{s.kind === 'home' ? 'now' : formatMonth(s.start)}</span>
+          {i < stops.length - 1 && <span class="stop__line" aria-hidden="true" />}
+        </li>
+      ))
+    }
+  </ol>
+</div>
+
+<style>
+  .journey {
+    background:
+      radial-gradient(60% 70% at 40% 50%, rgb(88 120 255 / 0.1), transparent 70%),
+      linear-gradient(180deg, #0e1224, #080b16);
+  }
+  .arc {
+    fill: none;
+    stroke: url(#arc-grad);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 1.1s var(--ease-out-expo);
+    transition-delay: calc(var(--i) * 0.45s + 0.3s);
+  }
+  .arc--glow {
+    stroke-width: 5;
+    opacity: 0.45;
+  }
+  .journey.is-visible .arc {
+    stroke-dashoffset: 0;
+  }
+  .comet {
+    filter: drop-shadow(0 0 4px #fff);
+    opacity: 0;
+  }
+  .journey.is-visible .comet {
+    opacity: 0.9;
+  }
+  .place__dot {
+    fill: var(--c);
+    stroke: #0b0f19;
+    stroke-width: 2;
+    filter: drop-shadow(0 0 6px var(--c));
+    transition: r 0.3s;
+  }
+  .place__halo {
+    fill: none;
+    stroke: var(--c);
+    stroke-opacity: 0.45;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ping-soft 2.6s var(--ease-out-expo) infinite;
+  }
+  .place:not(.place--home) .place__halo {
+    animation: none;
+    stroke-opacity: 0.18;
+  }
+  .place__label {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 600;
+    fill: #c9d1d9;
+    paint-order: stroke;
+    stroke: #0a0d18;
+    stroke-width: 4px;
+    transition: fill 0.2s;
+  }
+  .place.is-active .place__label {
+    fill: #fff;
+  }
+  .place.is-active .place__dot {
+    r: 8;
+  }
+  .place.is-active .place__halo {
+    animation: ping-soft 1.4s var(--ease-out-expo) infinite;
+    stroke-opacity: 0.8;
+  }
+  .stops {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 0.15rem;
+  }
+  .stop {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 0.7rem;
+    cursor: default;
+    outline: none;
+    transition: background 0.25s;
+  }
+  .stop:hover,
+  .stop:focus-visible,
+  .stop.is-active {
+    background: rgb(255 255 255 / 0.04);
+  }
+  .stop__dot {
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 999px;
+    background: var(--c);
+    box-shadow: 0 0 8px var(--c);
+  }
+  .stop__line {
+    position: absolute;
+    left: calc(0.6rem + 0.3rem - 0.5px);
+    top: calc(50% + 0.3rem);
+    height: calc(100% - 0.1rem);
+    width: 1px;
+    background: rgb(255 255 255 / 0.1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .arc {
+      stroke-dashoffset: 0;
+    }
+    .comet {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  // link the stop list and the map markers
+  const root = document.querySelector('.journey')!;
+  const marks = new Map<string, Element>();
+  root.querySelectorAll('.place').forEach((p) => marks.set(p.getAttribute('data-place')!, p));
+  const set = (place: string | null) => {
+    marks.forEach((m, k) => m.classList.toggle('is-active', k === place));
+    root.querySelectorAll('.stop').forEach((s) => s.classList.toggle('is-active', s.getAttribute('data-place') === place));
+  };
+  root.querySelectorAll<HTMLElement>('.stop, .place').forEach((el) => {
+    const place = el.dataset.place ?? el.getAttribute('data-place');
+    el.addEventListener('mouseenter', () => set(place));
+    el.addEventListener('focus', () => set(place));
+    el.addEventListener('mouseleave', () => set(null));
+    el.addEventListener('blur', () => set(null));
+  });
+</script>

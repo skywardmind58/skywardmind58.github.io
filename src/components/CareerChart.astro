@@ -1,0 +1,230 @@
+---
+import { education, formatMonth, initials, work } from '../data/profile';
+
+const now = new Date();
+const startYear = Number([...work, ...education].map((x) => x.start).sort()[0].slice(0, 4));
+const endYear = now.getFullYear() + 1;
+const W = 1000;
+const L = 120;
+const R = 24;
+const toMonths = (ym: string | null) => {
+  if (!ym) return now.getFullYear() * 12 + now.getMonth();
+  const [y, m] = ym.split('-').map(Number);
+  return y * 12 + (m - 1);
+};
+const t0 = startYear * 12;
+const t1 = endYear * 12;
+const x = (months: number) => L + ((months - t0) / (t1 - t0)) * (W - L - R);
+
+const accents = ['#58a6ff', '#3fb950', '#bc8cff', '#ff9f43', '#ff6b9d'];
+const tracks = [
+  {
+    name: 'Education',
+    y: 34,
+    bars: education.map((d, i) => ({
+      label: `${d.short} ${d.field}`,
+      org: d.school,
+      start: d.start,
+      end: d.end as string | null,
+      color: ['#bc8cff', '#58a6ff'][i % 2],
+    })),
+  },
+  {
+    name: 'Work',
+    y: 96,
+    bars: work.map((j, i) => ({ label: j.company, org: j.location, start: j.start, end: j.end, color: accents[i % accents.length] })),
+  },
+];
+const BAR_H = 34;
+const years = Array.from({ length: endYear - startYear + 1 }, (_, i) => startYear + i);
+const todayX = x(toMonths(null));
+---
+
+<div class="chart relative overflow-hidden rounded-[1.5rem] border border-white/[0.07]" data-reveal>
+  <div class="flex flex-wrap items-center justify-between gap-3 px-6 pt-5">
+    <p class="flex items-center gap-2 font-mono text-xs text-muted"><span class="size-1.5 rounded-full bg-violet"></span>timeline · {startYear}–today</p>
+    <p class="font-mono text-[0.7rem] text-muted">hover a bar for details</p>
+  </div>
+  <div class="overflow-x-auto px-2 pb-3">
+    <svg viewBox={`0 0 ${W} 200`} class="block w-full min-w-[720px]" role="img" aria-label={`Timeline from ${startYear} to today with education and work on separate tracks.`}>
+      {years.map((y) => (
+        <g>
+          <line x1={x(y * 12)} x2={x(y * 12)} y1="18" y2="150" class="grid" />
+          {y < endYear && <text x={x(y * 12) + 4} y="176" class="year">{y}</text>}
+        </g>
+      ))}
+      {tracks.map((t) => (
+        <g>
+          <text x="16" y={t.y + BAR_H / 2 + 4} class="track">{t.name}</text>
+          <rect x={L} y={t.y} width={W - L - R} height={BAR_H} rx="8" class="lane" />
+          {t.bars.map((b, i) => {
+            const bx = x(toMonths(b.start));
+            const bw = Math.max(x(toMonths(b.end) + 1) - bx, 6);
+            const full = b.label.length * 6.6 + 18 < bw;
+            const short = /^(MS|BS) /.test(b.label) ? b.label.slice(0, 2) : initials(b.label);
+            return (
+              <g
+                class="bar"
+                tabindex="0"
+                style={`--c:${b.color}; --i:${i}`}
+                data-tip={`${b.label}|${b.org}|${formatMonth(b.start)} — ${formatMonth(b.end)}`}
+              >
+                <rect x={bx} y={t.y} width={bw} height={BAR_H} rx="7" class="bar__rect" />
+                <rect x={bx} y={t.y} width={bw} height="3" rx="1.5" class="bar__top" />
+                {full ? (
+                  <text x={bx + 10} y={t.y + BAR_H / 2 + 4} class="bar__label">{b.label}</text>
+                ) : (
+                  bw >= 22 && <text x={bx + bw / 2} y={t.y + BAR_H / 2 + 4} text-anchor="middle" class="bar__label">{short}</text>
+                )}
+              </g>
+            );
+          })}
+        </g>
+      ))}
+      <g class="today">
+        <line x1={todayX} x2={todayX} y1="12" y2="156" />
+        <circle cx={todayX} cy="12" r="4" />
+        <text x={todayX - 8} y="10" text-anchor="end">today</text>
+      </g>
+    </svg>
+  </div>
+  <div class="tip" id="chart-tip" role="status" aria-live="polite"></div>
+</div>
+
+<style>
+  .chart {
+    background: linear-gradient(180deg, #0e1224, #080b16);
+  }
+  .grid {
+    stroke: rgb(255 255 255 / 0.05);
+  }
+  .year {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    fill: #6e7681;
+  }
+  .track {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    fill: #8b949e;
+    text-transform: uppercase;
+  }
+  .lane {
+    fill: rgb(255 255 255 / 0.02);
+  }
+  .bar {
+    outline: none;
+    cursor: default;
+  }
+  .bar__rect {
+    fill: color-mix(in srgb, var(--c) 22%, #0d1222);
+    stroke: color-mix(in srgb, var(--c) 60%, transparent);
+    transform-box: fill-box;
+    transform-origin: left;
+    transform: scaleX(0);
+    transition:
+      transform 1s var(--ease-out-expo),
+      fill 0.25s;
+    transition-delay: calc(var(--i) * 0.08s + 0.2s), 0s;
+  }
+  .bar__top {
+    fill: var(--c);
+    transform-box: fill-box;
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 1s var(--ease-out-expo);
+    transition-delay: calc(var(--i) * 0.08s + 0.2s);
+  }
+  .chart.is-visible .bar__rect,
+  .chart.is-visible .bar__top {
+    transform: scaleX(1);
+  }
+  .bar:hover .bar__rect,
+  .bar:focus-visible .bar__rect {
+    fill: color-mix(in srgb, var(--c) 40%, #0d1222);
+  }
+  .bar__label {
+    font-size: 12px;
+    font-weight: 600;
+    fill: #f0f6fc;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.6s 0.9s;
+  }
+  .chart.is-visible .bar__label {
+    opacity: 1;
+  }
+  .today line {
+    stroke: #3fb950;
+    stroke-dasharray: 3 4;
+  }
+  .today circle {
+    fill: #3fb950;
+    filter: drop-shadow(0 0 5px #3fb950);
+  }
+  .today text {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    fill: #3fb950;
+  }
+  .tip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    padding: 0.55rem 0.8rem;
+    border-radius: 0.7rem;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    background: rgb(14 18 36 / 0.95);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    box-shadow: 0 12px 30px -10px rgb(0 0 0 / 0.8);
+    pointer-events: none;
+    opacity: 0;
+    translate: -50% calc(-100% - 10px);
+    transition: opacity 0.15s;
+  }
+  .tip[data-show='true'] {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bar__rect,
+    .bar__top {
+      transform: none;
+    }
+    .bar__label {
+      opacity: 1;
+    }
+  }
+</style>
+
+<script>
+  const chart = document.querySelector<HTMLElement>('.chart')!;
+  const tip = document.getElementById('chart-tip')!;
+  const show = (bar: Element) => {
+    const [label, org, when] = (bar.getAttribute('data-tip') ?? '').split('|');
+    tip.innerHTML = '';
+    const b = document.createElement('strong');
+    b.className = 'block text-white';
+    b.textContent = label;
+    const o = document.createElement('span');
+    o.className = 'block text-muted';
+    o.textContent = org;
+    const w = document.createElement('span');
+    w.className = 'block font-mono text-xs text-soft/70';
+    w.textContent = when;
+    tip.append(b, o, w);
+    const r = bar.getBoundingClientRect();
+    const c = chart.getBoundingClientRect();
+    tip.style.transform = `translate(${r.left - c.left + r.width / 2}px, ${r.top - c.top}px)`;
+    tip.dataset.show = 'true';
+  };
+  chart.querySelectorAll('.bar').forEach((bar) => {
+    bar.addEventListener('mouseenter', () => show(bar));
+    bar.addEventListener('focus', () => show(bar));
+    bar.addEventListener('mouseleave', () => (tip.dataset.show = 'false'));
+    bar.addEventListener('blur', () => (tip.dataset.show = 'false'));
+  });
+</script>

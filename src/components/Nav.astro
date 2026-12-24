@@ -3,6 +3,7 @@ import { profile } from '../data/profile';
 
 const links = [
   { href: '#what-i-do', label: 'What I do' },
+  { href: '#how-i-build', label: 'How I build' },
   { href: '#universe', label: 'Universe' },
   { href: '#experience', label: 'Experience' },
   { href: '#education', label: 'Education' },
@@ -20,7 +21,7 @@ const [first, last] = profile.name.toLowerCase().split(' ');
           <span class="font-mono text-sm tracking-tight text-soft">{first}<span class="text-violet">.</span>{last}</span>
         </a>
 
-        <ul class="hidden items-center gap-0.5 text-sm md:flex">
+        <ul class="hidden items-center gap-0.5 text-sm lg:flex">
           {
             links.map((l) => (
               <li>
@@ -35,7 +36,7 @@ const [first, last] = profile.name.toLowerCase().split(' ');
         <button
           type="button"
           id="menu-btn"
-          class="menu-btn md:hidden"
+          class="menu-btn lg:hidden"
           aria-expanded="false"
           aria-controls="menu"
           aria-label="Open menu"
@@ -44,7 +45,7 @@ const [first, last] = profile.name.toLowerCase().split(' ');
         </button>
       </div>
 
-      <ul id="menu" class="menu md:hidden" hidden>
+      <ul id="menu" class="menu lg:hidden" hidden>
         {
           links.map((l, i) => (
             <li style={`--i:${i}`}>
@@ -202,7 +203,7 @@ const [first, last] = profile.name.toLowerCase().split(' ');
       btn.focus();
     }
   });
-  matchMedia('(min-width: 768px)').addEventListener('change', () => setOpen(false));
+  matchMedia('(min-width: 1024px)').addEventListener('change', () => setOpen(false));
 
   /* scroll-spy */
   const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-nav-link]')];

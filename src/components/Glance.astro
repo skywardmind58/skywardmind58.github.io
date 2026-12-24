@@ -1,0 +1,402 @@
+---
+import { domains } from '../data/site';
+import { rings } from '../data/universe';
+import { education, firstWorkYear, formatDuration, formatMonth, journey, monthsBetween, profile, work } from '../data/profile';
+import BrandIcon from './BrandIcon.astro';
+
+const current = work.find((j) => j.end === null)!;
+const years = new Date().getFullYear() - firstWorkYear;
+const techCount = rings.reduce((n, r) => n + r.skills.length, 0);
+const cloud = rings.flatMap((r) => r.skills).filter((_, i) => i % 2 === 0).slice(0, 14);
+const yearsList = Array.from({ length: years + 1 }, (_, i) => firstWorkYear + i);
+const ringFor = (id: string) => rings.find((r) => r.id === id);
+const cities = new Set(journey().map((s) => s.place)).size;
+const stats = [
+  { n: work.length, label: 'employers' },
+  { n: education.length, label: 'degrees' },
+  { n: cities, label: 'cities' },
+];
+---
+
+<section class="glance relative z-10 -mt-16 pb-10" aria-label="At a glance">
+  <div class="container-x">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+      <!-- current company -->
+      <article class="tile flex flex-col sm:col-span-2 lg:row-span-2" data-reveal style="--accent:#58a6ff">
+        <div class="tile__orbit" aria-hidden="true">
+          <span class="tile__ring r1"></span><span class="tile__ring r2"></span><span class="tile__ring r3"></span>
+          <span class="tile__planet"></span>
+          <span class="tile__logo">
+            {current.logo ? <BrandIcon slug={current.logo} color="#fff" size={44} /> : current.company[0]}
+          </span>
+        </div>
+        <div class="relative">
+          <p class="tile__label">
+            <span class="relative flex size-2"><span class="absolute inline-flex size-full animate-ping rounded-full bg-leaf opacity-60"></span><span class="relative inline-flex size-2 rounded-full bg-leaf"></span></span>
+            Currently
+          </p>
+          <p class="mt-3 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">{current.company}</p>
+          <p class="mt-2 text-soft/80">{current.location}</p>
+          <div class="mt-6 flex flex-wrap gap-2 font-mono text-xs">
+            <span class="chip">since {formatMonth(current.start)}</span>
+            <span class="chip" data-since={current.start}>{formatDuration(monthsBetween(current.start, null))}</span>
+          </div>
+        </div>
+        <dl class="relative mt-auto grid grid-cols-3 gap-3 pt-8">
+          {
+            stats.map((s) => (
+              <div class="stat">
+                <dd class="tile__num !text-[2.1rem]" data-count={s.n}>{s.n}</dd>
+                <dt class="mt-1 truncate font-mono text-[0.6rem] tracking-wider text-muted uppercase sm:text-[0.7rem]">{s.label}</dt>
+              </div>
+            ))
+          }
+        </dl>
+      </article>
+
+      <!-- years -->
+      <article class="tile" data-reveal style="--accent:#bc8cff; --reveal-delay:80ms">
+        <p class="tile__label">Building since {firstWorkYear}</p>
+        <p class="mt-3 flex items-baseline gap-2">
+          <span class="tile__num" data-count={years}>{years}</span>
+          <span class="text-soft/80">years</span>
+        </p>
+        <div class="years mt-5" aria-hidden="true">
+          {yearsList.map((y, i) => <span style={`--i:${i}; --h:${30 + (i / yearsList.length) * 70}%`} title={String(y)} />)}
+        </div>
+      </article>
+
+      <!-- location -->
+      <article class="tile overflow-hidden" data-reveal style="--accent:#ff9f43; --reveal-delay:160ms">
+        <div class="dots" aria-hidden="true"></div>
+        <span class="pin" aria-hidden="true"></span>
+        <div class="relative">
+          <p class="tile__label">Based in</p>
+          <p class="mt-3 text-2xl font-bold tracking-tight text-white">{profile.location}</p>
+          <p class="mt-1 font-mono text-xs text-muted">28.54° N · 81.38° W</p>
+        </div>
+      </article>
+
+      <!-- education -->
+      <article class="tile sm:col-span-2" data-reveal style="--accent:#3fb950; --reveal-delay:120ms">
+        <p class="tile__label">Education</p>
+        <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+          {
+            education.map((d) => (
+              <li class="flex items-start gap-3">
+                <span class="degree">{d.short}</span>
+                <span class="min-w-0">
+                  <span class="block font-semibold text-white">{d.field}</span>
+                  <span class="block text-sm text-muted">{d.school}</span>
+                  <span class="block font-mono text-xs text-soft/50">{d.end.slice(0, 4)}</span>
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+      </article>
+
+      <!-- stack -->
+      <article class="tile sm:col-span-2" data-reveal style="--accent:#ff6b9d; --reveal-delay:80ms">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="tile__label">Tech stack</p>
+            <p class="mt-3 flex items-baseline gap-2">
+              <span class="tile__num" data-count={techCount}>{techCount}</span>
+              <span class="text-soft/80">technologies across {rings.length} orbits</span>
+            </p>
+          </div>
+          <a href="#universe" class="font-mono text-xs text-muted transition-colors hover:text-white">explore →</a>
+        </div>
+        <ul class="cloud mt-5" aria-hidden="true">
+          {
+            cloud.map((s, i) => (
+              <li style={`--i:${i}; --brand:${s.color}`} title={s.label}>
+                <BrandIcon slug={s.slug} color={s.color} size={18} />
+              </li>
+            ))
+          }
+        </ul>
+      </article>
+
+      <!-- domains -->
+      <article class="tile sm:col-span-2" data-reveal style="--accent:#ff9f43; --reveal-delay:160ms">
+        <div class="flex items-baseline justify-between">
+          <p class="tile__label">Domains</p>
+          <span class="font-mono text-xs text-muted">tools per domain</span>
+        </div>
+        <ul class="mt-4 grid gap-3">
+          {
+            domains.map((d, i) => {
+              const n = ringFor(d.id)?.skills.length ?? d.tools.length;
+              return (
+                <li class="grid grid-cols-[8.5rem_1fr_1.5rem] items-center gap-3 text-sm">
+                  <span class="truncate font-medium text-soft">{d.name}</span>
+                  <span class="bar" style={`--c:${d.color}; --w:${(n / 8) * 100}%; --i:${i}`} />
+                  <span class="text-right font-mono text-xs text-muted">{n}</span>
+                </li>
+              );
+            })
+          }
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+  .tile {
+    position: relative;
+    isolation: isolate;
+    padding: 1.5rem;
+    border-radius: 1.25rem;
+    background:
+      radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 55%),
+      linear-gradient(180deg, rgb(20 25 43 / 0.92), rgb(10 13 24 / 0.92));
+    border: 1px solid rgb(255 255 255 / 0.07);
+    box-shadow:
+      0 24px 60px -30px rgb(0 0 0 / 0.9),
+      inset 0 1px 0 rgb(255 255 255 / 0.05);
+    backdrop-filter: blur(12px);
+    transition:
+      border-color 0.4s,
+      transform 0.5s var(--ease-out-expo);
+  }
+  .tile:hover {
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    transform: translateY(-3px);
+  }
+  .tile__label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+  .tile__num {
+    font-size: 3.25rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--accent) 70%, #fff));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column-reverse;
+    min-width: 0;
+    padding: 0.9rem 0.8rem;
+    border-radius: 0.9rem;
+    background: rgb(255 255 255 / 0.03);
+    border: 1px solid rgb(255 255 255 / 0.06);
+  }
+  .chip {
+    padding: 0.3rem 0.65rem;
+    border-radius: 0.6rem;
+    color: var(--color-soft);
+    background: rgb(255 255 255 / 0.04);
+    border: 1px solid rgb(255 255 255 / 0.08);
+  }
+
+  /* current company: orbiting rings */
+  .tile__orbit {
+    display: none;
+    position: absolute;
+    right: -3rem;
+    top: 50%;
+    z-index: -1;
+    width: 20rem;
+    height: 20rem;
+    translate: 0 -50%;
+    place-items: center;
+  }
+  @media (min-width: 640px) {
+    .tile__orbit {
+      display: grid;
+    }
+  }
+  @media (min-width: 1024px) {
+    .tile__orbit {
+      right: 1.5rem;
+      top: 2rem;
+      translate: 0 0;
+      width: 15rem;
+      height: 15rem;
+    }
+  }
+  .tile__ring {
+    position: absolute;
+    border-radius: 999px;
+    border: 1px solid rgb(88 166 255 / 0.22);
+  }
+  .tile__ring.r1 { inset: 0; border-style: dashed; animation: rotate 40s linear infinite; }
+  .tile__ring.r2 { inset: 16%; animation: rotate 26s linear infinite reverse; border-color: rgb(188 140 255 / 0.25); }
+  .tile__ring.r3 { inset: 32%; border-color: rgb(255 107 157 / 0.2); }
+  .tile__planet {
+    position: absolute;
+    inset: 0;
+    animation: rotate 12s linear infinite;
+  }
+  .tile__planet::after {
+    content: '';
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 0 14px 4px rgb(120 170 255 / 0.9);
+  }
+  .tile__logo {
+    display: grid;
+    place-items: center;
+    width: 5rem;
+    height: 5rem;
+    border-radius: 1.4rem;
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #fff;
+    background: linear-gradient(145deg, rgb(88 166 255 / 0.25), rgb(188 140 255 / 0.15));
+    border: 1px solid rgb(255 255 255 / 0.15);
+    box-shadow: 0 0 60px -10px rgb(88 166 255 / 0.7);
+  }
+
+  /* years bars */
+  .years {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 3.25rem;
+  }
+  .years span {
+    flex: 1;
+    height: var(--h);
+    border-radius: 3px 3px 1px 1px;
+    background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 20%, transparent));
+    transform-origin: bottom;
+    transform: scaleY(0);
+    transition: transform 0.8s var(--ease-out-expo);
+    transition-delay: calc(var(--i) * 60ms + 200ms);
+  }
+  .tile.is-visible .years span {
+    transform: scaleY(1);
+  }
+
+  /* location dots + pin */
+  .dots {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: radial-gradient(rgb(255 255 255 / 0.13) 1px, transparent 1.4px);
+    background-size: 12px 12px;
+    mask-image: radial-gradient(60% 70% at 72% 62%, #000, transparent);
+    -webkit-mask-image: radial-gradient(60% 70% at 72% 62%, #000, transparent);
+  }
+  .pin {
+    position: absolute;
+    right: 22%;
+    bottom: 26%;
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    background: var(--accent);
+    box-shadow: 0 0 16px var(--accent);
+  }
+  .pin::before,
+  .pin::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 1.5px solid var(--accent);
+    animation: ping-soft 2.4s var(--ease-out-expo) infinite;
+  }
+  .pin::after {
+    animation-delay: 1.2s;
+  }
+
+  /* education */
+  .degree {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 0.8rem;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+
+  /* stack cloud */
+  .cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .cloud li {
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 0.75rem;
+    background: rgb(255 255 255 / 0.035);
+    border: 1px solid rgb(255 255 255 / 0.07);
+    animation: float 5s ease-in-out infinite;
+    animation-delay: calc(var(--i) * -0.37s);
+  }
+  @keyframes float {
+    50% {
+      transform: translateY(-4px);
+      border-color: color-mix(in srgb, var(--brand) 45%, transparent);
+    }
+  }
+
+  /* domain bars */
+  .bar {
+    position: relative;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.05);
+    overflow: hidden;
+  }
+  .bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: var(--w);
+    border-radius: inherit;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--c) 50%, transparent), var(--c));
+    box-shadow: 0 0 12px var(--c);
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 1.1s var(--ease-out-expo);
+    transition-delay: calc(var(--i) * 110ms + 250ms);
+  }
+  .tile.is-visible .bar::after {
+    transform: scaleX(1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .years span,
+    .bar::after {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  import '../scripts/countup';
+  import { formatDuration, monthsBetween } from '../data/profile';
+  document.querySelectorAll<HTMLElement>('.glance [data-since]').forEach((el) => {
+    el.textContent = formatDuration(monthsBetween(el.dataset.since!, null));
+  });
+</script>

@@ -35,3 +35,5 @@ document.querySelectorAll<HTMLElement>('[data-tilt]').forEach((card) => {
     card.style.setProperty('--ry', '0deg');
   });
 });
+
+export {};

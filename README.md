@@ -17,8 +17,9 @@ npm run preview
 
 | What | File |
 | --- | --- |
-| Name, contact, work history, education | `src/data/profile.ts` |
-| Title, taglines, domain cards | `src/data/site.ts` |
+| Name, contact, work history, education, map coordinates | `src/data/profile.ts` |
+| Title, taglines, domain cards, principles | `src/data/site.ts` |
+| Architecture diagram and terminal script | `src/components/Architecture.astro`, `src/components/Terminal.astro` |
 | Tech universe orbits and skills | `src/data/universe.ts` |
 | Brand icon paths (Simple Icons, CC0) | `src/data/icons.json` |
 | Hero WebGL scene (aurora, stars, grid) | `src/scripts/hero-scene.ts` |

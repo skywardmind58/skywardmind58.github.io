@@ -15,3 +15,5 @@ if (!('IntersectionObserver' in window)) {
   );
   items.forEach((el) => io.observe(el));
 }
+
+export {};
