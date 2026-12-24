@@ -1,0 +1,25 @@
+---
+import { domains } from '../data/site';
+import DomainCard from './DomainCard.astro';
+---
+
+<section id="what-i-do" class="relative py-28 sm:py-36" aria-labelledby="what-title">
+  <div class="container-x">
+    <div class="max-w-3xl" data-reveal>
+      <span class="eyebrow">01 · What I do</span>
+      <h2 id="what-title" class="section-title">Four disciplines, one systems mindset.</h2>
+      <p class="lead">
+        I take products from first commit to production and keep them fast, observable and secure. The same engineering
+        rigor runs through every layer: interfaces, models, infrastructure and threat models.
+      </p>
+    </div>
+
+    <div class="mt-16 grid gap-6 md:grid-cols-2 lg:gap-8">
+      {domains.map((d, i) => <DomainCard domain={d} index={i} />)}
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../scripts/tilt';
+</script>

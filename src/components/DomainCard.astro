@@ -1,0 +1,62 @@
+---
+import type { Domain } from '../data/site';
+import BrandIcon from './BrandIcon.astro';
+import DomainIcon from './DomainIcon.astro';
+
+interface Props {
+  domain: Domain;
+  index: number;
+}
+const { domain: d, index } = Astro.props;
+const num = String(index + 1).padStart(2, '0');
+---
+
+<div class="h-full" data-reveal style={`--reveal-delay:${index * 110}ms`}>
+<article
+  class="card group h-full"
+  data-tilt
+  style={`--accent:${d.color}; --delay:-${index * 1.75}s`}
+  aria-labelledby={`card-${d.id}`}
+>
+  <div class="card__glow" aria-hidden="true"></div>
+  <div class="card__body p-6 sm:p-7">
+    <div class="card__lift flex h-full flex-col">
+      <div class="flex items-start justify-between">
+        <div class="badge"><DomainIcon kind={d.icon} /></div>
+        <span class="font-mono text-xs text-white/25">{num}</span>
+      </div>
+
+      <h3 id={`card-${d.id}`} class="mt-6 text-[1.4rem] font-bold tracking-tight text-white">{d.title}</h3>
+      <p class="mt-1.5 text-[0.95rem] text-muted">{d.summary}</p>
+
+      <div class="my-5 h-px" style={`background: linear-gradient(90deg, ${d.color}55, transparent)`}></div>
+
+      <ul class="space-y-2.5">
+        {
+          d.bullets.map((b) => (
+            <li class="flex gap-3 text-[0.95rem] leading-snug text-soft/90">
+              <svg class="mt-[3px] size-4 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={`color:${d.color}`}>
+                <path d="M3 8.5 6.5 12 13 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              {b}
+            </li>
+          ))
+        }
+      </ul>
+
+      <ul class="mt-auto flex flex-wrap gap-2 pt-7" aria-label={`${d.name} tools`}>
+        {
+          d.tools.map((t) => (
+            <li class="tool" tabindex="0" style={`--tool:${t.color}`}>
+              <BrandIcon slug={t.slug} color={t.color} size={20} />
+              <span class="tool__tip">{t.label}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <div class="card__shine" aria-hidden="true"></div>
+  </div>
+  <div class="card__border" aria-hidden="true"></div>
+</article>
+</div>

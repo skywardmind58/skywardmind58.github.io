@@ -1,0 +1,84 @@
+---
+const links = [
+  { href: '#what-i-do', label: 'What I do' },
+  { href: '#universe', label: 'Tech universe' },
+];
+---
+
+<header id="nav" class="fixed inset-x-0 top-0 z-50 transition-all duration-500">
+  <div class="container-x">
+    <nav
+      aria-label="Primary"
+      class="nav-shell mt-4 flex h-14 items-center justify-between rounded-2xl px-4 transition-all duration-500 sm:px-5"
+    >
+      <a href="#top" class="group flex items-center gap-2.5" aria-label="Back to top">
+        <img src="/favicon.svg" alt="" width="30" height="30" class="transition-transform duration-500 group-hover:rotate-[-8deg]" />
+        <span class="hidden font-mono text-sm tracking-tight text-soft sm:inline">
+          <span class="text-violet">~/</span>portfolio
+        </span>
+      </a>
+      <ul class="flex items-center gap-1 text-sm">
+        {
+          links.map((l) => (
+            <li>
+              <a
+                href={l.href}
+                data-nav-link
+                class="rounded-lg px-2.5 py-2 whitespace-nowrap text-muted sm:px-3 transition-colors hover:text-fg aria-[current=true]:text-fg"
+              >
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+  <div class="absolute inset-x-0 top-0 h-[2px] origin-left scale-x-0 bg-gradient-to-r from-sky via-violet to-rose" id="progress"></div>
+</header>
+
+<style>
+  .nav-shell {
+    border: 1px solid transparent;
+  }
+  :global(#nav.is-scrolled) .nav-shell {
+    background: rgb(9 12 22 / 0.82);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    border-color: rgb(255 255 255 / 0.07);
+    box-shadow: 0 10px 40px -20px rgb(0 0 0 / 0.8);
+  }
+</style>
+
+<script>
+  const nav = document.getElementById('nav')!;
+  const bar = document.getElementById('progress')!;
+  let ticking = false;
+  const update = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    nav.classList.toggle('is-scrolled', scrollY > 24);
+    bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+    ticking = false;
+  };
+  addEventListener(
+    'scroll',
+    () => {
+      if (!ticking) requestAnimationFrame(update);
+      ticking = true;
+    },
+    { passive: true },
+  );
+  update();
+
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-nav-link]')];
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        links.forEach((l) => l.setAttribute('aria-current', String(l.hash === `#${e.target.id}`)));
+      }
+    },
+    { rootMargin: '-45% 0px -50% 0px' },
+  );
+  document.querySelectorAll('main section[id]').forEach((s) => io.observe(s));
+</script>

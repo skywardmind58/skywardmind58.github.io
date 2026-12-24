@@ -1,0 +1,258 @@
+---
+import { rings } from '../data/universe';
+import BrandIcon from './BrandIcon.astro';
+const total = rings.reduce((n, r) => n + r.skills.length, 0);
+---
+
+<section id="universe" class="relative py-28 sm:py-36" aria-labelledby="universe-title">
+  <div class="container-x">
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between" data-reveal>
+      <div class="max-w-2xl">
+        <span class="eyebrow">02 · Tech universe</span>
+        <h2 id="universe-title" class="section-title">A stack in orbit.</h2>
+        <p class="lead">
+          {total} technologies across five domains, each circling a shared core. Drag to explore, hover a planet to slow
+          time, and pick an orbit to isolate a domain.
+        </p>
+      </div>
+      <dl class="flex gap-8 font-mono text-sm">
+        <div><dt class="text-muted">orbits</dt><dd class="text-2xl font-semibold text-white">{rings.length}</dd></div>
+        <div><dt class="text-muted">technologies</dt><dd class="text-2xl font-semibold text-white">{total}</dd></div>
+      </dl>
+    </div>
+
+    <div class="mt-12" data-reveal style="--reveal-delay:120ms">
+      <div
+        id="universe-stage"
+        class="stage relative overflow-hidden rounded-[1.75rem] border border-white/[0.07]"
+        data-state="idle"
+      >
+        <div class="stage-bg absolute inset-0" aria-hidden="true"></div>
+        <canvas id="universe-canvas" class="absolute inset-0 h-full w-full" aria-hidden="true"></canvas>
+
+        <div id="universe-tip" class="tip" data-show="false" role="status" aria-live="polite">
+          <span class="legend-dot"></span>
+          <span class="flex flex-col leading-tight">
+            <strong data-tip-label class="text-sm text-white"></strong>
+            <span data-tip-ring class="font-mono text-[0.7rem] text-muted"></span>
+          </span>
+        </div>
+
+        <div class="loader pointer-events-none absolute inset-0 grid place-items-center" aria-hidden="true">
+          <span class="size-10 animate-spin rounded-full border-2 border-white/10 border-t-violet"></span>
+        </div>
+
+        <p class="hint pointer-events-none absolute top-4 left-5 flex items-center gap-2 font-mono text-xs text-muted">
+          <svg class="size-4" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 8h12M2 8l3-3M2 8l3 3M14 8l-3-3M14 8l-3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          <span class="hint-fine">drag to orbit · hover to inspect</span>
+          <span class="hint-touch">tap a planet to focus its orbit</span>
+        </p>
+
+        <!-- Visible only when WebGL is unavailable; always available to assistive tech -->
+        <div class="fallback">
+          <h3 class="sr-only">All technologies by domain</h3>
+          <div class="grid gap-6 p-6 sm:grid-cols-2 sm:p-8 lg:grid-cols-3">
+            {
+              rings.map((r) => (
+                <div>
+                  <h4 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white" style={`--ring:${r.color}`}>
+                    <span class="legend-dot" />
+                    {r.name}
+                  </h4>
+                  <ul class="flex flex-wrap gap-2">
+                    {r.skills.map((s) => (
+                      <li class="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-sm text-soft">
+                        <BrandIcon slug={s.slug} color={s.color} size={16} />
+                        {s.label}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 flex flex-wrap justify-center gap-2.5" role="group" aria-label="Focus an orbit" id="universe-legend">
+        {
+          rings.map((r, i) => (
+            <button type="button" class="legend-btn" style={`--ring:${r.color}`} data-ring={i} aria-pressed="false">
+              <span class="legend-dot" />
+              {r.name}
+              <span class="font-mono text-xs text-white/35">{r.skills.length}</span>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .stage {
+    height: clamp(520px, 72vh, 720px);
+    box-shadow:
+      0 40px 120px -40px rgb(124 92 255 / 0.35),
+      inset 0 1px 0 rgb(255 255 255 / 0.05);
+  }
+  @media (max-width: 640px) {
+    .stage {
+      height: 500px;
+    }
+  }
+  .stage-bg {
+    background:
+      radial-gradient(45% 55% at 50% 50%, rgb(124 92 255 / 0.22), transparent 70%),
+      radial-gradient(40% 40% at 15% 20%, rgb(31 111 235 / 0.16), transparent 70%),
+      radial-gradient(40% 40% at 90% 85%, rgb(255 107 157 / 0.12), transparent 70%),
+      linear-gradient(160deg, #070a14, #0e1224 55%, #1b1236);
+  }
+  .stage-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.025) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(70% 70% at 50% 50%, #000, transparent);
+  }
+  #universe-canvas {
+    opacity: 0;
+    transition: opacity 1.2s;
+  }
+  .stage[data-state='ready'] #universe-canvas {
+    opacity: 1;
+  }
+  .loader {
+    transition: opacity 0.6s;
+  }
+  .stage:not([data-state='loading']) .loader {
+    opacity: 0;
+  }
+  .hint {
+    opacity: 0;
+    transition: opacity 0.8s 1.5s;
+  }
+  .stage[data-state='ready'] .hint {
+    opacity: 1;
+  }
+  .hint-touch {
+    display: none;
+  }
+  @media (hover: none) {
+    .hint-fine {
+      display: none;
+    }
+    .hint-touch {
+      display: inline;
+    }
+  }
+  .fallback {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .stage[data-state='fallback'] {
+    height: auto;
+  }
+  .stage[data-state='fallback'] .fallback {
+    position: relative;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .stage[data-state='fallback'] ~ #universe-legend {
+    display: none;
+  }
+  .tip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: -4.25rem 0 0 0;
+    padding: 0.55rem 0.85rem;
+    border-radius: 0.8rem;
+    background: rgb(14 18 36 / 0.85);
+    backdrop-filter: blur(10px);
+    border: 1px solid color-mix(in srgb, var(--ring, #fff) 45%, transparent);
+    box-shadow: 0 12px 30px -10px rgb(0 0 0 / 0.8);
+    pointer-events: none;
+    white-space: nowrap;
+    translate: -50% 0;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .tip[data-show='true'] {
+    opacity: 1;
+  }
+</style>
+
+<script>
+  import type { UniverseHandle } from '../scripts/universe-scene';
+
+  const stage = document.getElementById('universe-stage')!;
+  const canvas = document.getElementById('universe-canvas') as HTMLCanvasElement;
+  const tooltip = document.getElementById('universe-tip')!;
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('#universe-legend [data-ring]')];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const hasWebGL = (() => {
+    try {
+      return !!document.createElement('canvas').getContext('webgl2');
+    } catch {
+      return false;
+    }
+  })();
+
+  let handle: UniverseHandle | null = null;
+  let visible = false;
+
+  const syncButtons = (index: number | null) =>
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+
+  const boot = async () => {
+    stage.dataset.state = 'loading';
+    try {
+      const { createUniverse } = await import('../scripts/universe-scene');
+      handle = await createUniverse(stage, canvas, { reducedMotion: reduced, tooltip, onFocusChange: syncButtons });
+      stage.dataset.state = 'ready';
+      handle.setActive(visible && !document.hidden);
+    } catch (err) {
+      console.error(err);
+      stage.dataset.state = 'fallback';
+    }
+  };
+
+  if (!hasWebGL) {
+    stage.dataset.state = 'fallback';
+  } else {
+    let started = false;
+    new IntersectionObserver(
+      ([e]) => {
+        visible = e.isIntersecting;
+        if (visible && !started) {
+          started = true;
+          boot();
+        }
+        handle?.setActive(visible && !document.hidden);
+      },
+      { rootMargin: '300px 0px' },
+    ).observe(stage);
+    document.addEventListener('visibilitychange', () => handle?.setActive(visible && !document.hidden));
+
+    buttons.forEach((b, i) =>
+      b.addEventListener('click', () => {
+        const next = b.getAttribute('aria-pressed') === 'true' ? null : i;
+        syncButtons(next);
+        handle?.focus(next);
+      }),
+    );
+  }
+</script>

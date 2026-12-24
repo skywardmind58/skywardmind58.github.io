@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://skywardmind58.github.io/sitemap-index.xml

@@ -1,0 +1,22 @@
+---
+const year = new Date().getFullYear();
+---
+
+<footer class="relative mt-10 overflow-hidden border-t border-white/[0.06]">
+  <div class="aurora" aria-hidden="true">
+    <span style="left:-10%; background: radial-gradient(closest-side, #58a6ff, transparent)"></span>
+    <span style="left:25%; background: radial-gradient(closest-side, #bc8cff, transparent); animation-delay:-6s"></span>
+    <span style="left:55%; background: radial-gradient(closest-side, #ff6b9d, transparent); animation-delay:-12s"></span>
+  </div>
+  <div class="container-x relative flex flex-col items-center gap-6 py-16 text-center">
+    <img src="/favicon.svg" alt="" width="44" height="44" />
+    <p class="max-w-md text-balance text-soft/80">
+      Designed and engineered from scratch with Astro, Three.js, Tailwind CSS and TypeScript.
+    </p>
+    <a href="#top" class="group inline-flex items-center gap-2 font-mono text-sm text-muted transition-colors hover:text-fg">
+      <svg class="size-4 transition-transform duration-300 group-hover:-translate-y-0.5" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 13V3m0 0L4 7m4-4 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      back to top
+    </a>
+    <p class="font-mono text-xs text-white/30">© {year}</p>
+  </div>
+</footer>
