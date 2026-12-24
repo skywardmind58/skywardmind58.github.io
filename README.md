@@ -17,6 +17,7 @@ npm run preview
 
 | What | File |
 | --- | --- |
+| Name, contact, work history, education | `src/data/profile.ts` |
 | Title, taglines, domain cards | `src/data/site.ts` |
 | Tech universe orbits and skills | `src/data/universe.ts` |
 | Brand icon paths (Simple Icons, CC0) | `src/data/icons.json` |

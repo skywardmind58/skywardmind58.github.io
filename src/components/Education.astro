@@ -1,0 +1,76 @@
+---
+import { education, formatMonth } from '../data/profile';
+
+const accents = ['#bc8cff', '#58a6ff'];
+---
+
+<section id="education" class="relative py-28 sm:py-36" aria-labelledby="edu-title">
+  <div class="container-x">
+    <div class="max-w-2xl" data-reveal>
+      <span class="eyebrow">04 · Education</span>
+      <h2 id="edu-title" class="section-title">Foundations.</h2>
+    </div>
+
+    <div class="mt-16 grid gap-6 md:grid-cols-2 lg:gap-8">
+      {
+        education.map((d, i) => (
+          <div class="h-full" data-reveal style={`--reveal-delay:${i * 110}ms`}>
+            <article class="card group h-full" data-tilt style={`--accent:${accents[i]}; --delay:-${i * 3}s`}>
+              <div class="card__glow" aria-hidden="true" />
+              <div class="card__body relative flex h-full flex-col p-7 sm:p-8">
+                <span class="edu__ghost" aria-hidden="true">{d.short}</span>
+                <div class="flex items-start justify-between">
+                  <div class="badge">
+                    <svg viewBox="0 0 32 32" width="28" height="28" fill="none" aria-hidden="true">
+                      <path d="M16 7 3 13l13 6 13-6-13-6Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                      <path d="M8.5 15.6v5.2c0 1.6 3.4 3.4 7.5 3.4s7.5-1.8 7.5-3.4v-5.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                      <path class="edu__tassel" d="M27 14v6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                    </svg>
+                  </div>
+                  <time class="font-mono text-xs text-muted" datetime={d.start}>
+                    {formatMonth(d.start)} — {formatMonth(d.end)}
+                  </time>
+                </div>
+                <p class="mt-8 font-mono text-xs tracking-[0.2em] uppercase" style={`color:${accents[i]}`}>{d.degree}</p>
+                <h3 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-[1.7rem]">{d.field}</h3>
+                <div class="my-6 h-px" style={`background: linear-gradient(90deg, ${accents[i]}55, transparent)`} />
+                <p class="mt-auto text-base font-semibold text-soft">{d.school}</p>
+                <p class="mt-1 text-sm text-muted">{d.location}</p>
+              </div>
+              <div class="card__border" aria-hidden="true" />
+            </article>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .edu__ghost {
+    position: absolute;
+    right: -0.5rem;
+    bottom: -2.2rem;
+    font-size: 10rem;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.06em;
+    color: transparent;
+    -webkit-text-stroke: 1px color-mix(in srgb, var(--accent) 28%, transparent);
+    pointer-events: none;
+    user-select: none;
+    transition: transform 0.8s var(--ease-out-expo);
+  }
+  .card:hover .edu__ghost {
+    transform: translate(-6px, -6px);
+  }
+  .edu__tassel {
+    transform-origin: 27px 14px;
+    animation: sway 3s ease-in-out infinite;
+  }
+  @keyframes sway {
+    50% {
+      transform: rotate(14deg);
+    }
+  }
+</style>

@@ -1,0 +1,205 @@
+---
+import { formatDuration, formatMonth, initials, monthsBetween, work } from '../data/profile';
+
+const accents = ['#58a6ff', '#3fb950', '#bc8cff', '#ff9f43', '#ff6b9d'];
+const first = work[work.length - 1].start.slice(0, 4);
+---
+
+<section id="experience" class="relative py-28 sm:py-36" aria-labelledby="exp-title">
+  <div class="container-x">
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between" data-reveal>
+      <div class="max-w-2xl">
+        <span class="eyebrow">03 · Experience</span>
+        <h2 id="exp-title" class="section-title">Where I've shipped.</h2>
+      </div>
+      <dl class="flex gap-8 font-mono text-sm">
+        <div><dt class="text-muted">since</dt><dd class="text-2xl font-semibold text-white">{first}</dd></div>
+        <div><dt class="text-muted">organizations</dt><dd class="text-2xl font-semibold text-white">{work.length}</dd></div>
+      </dl>
+    </div>
+
+    <ol id="timeline" class="timeline relative mt-16" style="--fill: 0">
+      <span class="timeline__rail" aria-hidden="true"><span class="timeline__fill"></span></span>
+      {
+        work.map((job, i) => {
+          const accent = accents[i % accents.length];
+          const months = monthsBetween(job.start, job.end);
+          const current = job.end === null;
+          return (
+            <li class="timeline__item" data-reveal style={`--accent:${accent}; --reveal-delay:${Math.min(i, 3) * 80}ms`}>
+              <span class="timeline__node" aria-hidden="true" />
+              <time class="timeline__when font-mono" datetime={job.start}>
+                {formatMonth(job.start)} — {formatMonth(job.end)}
+              </time>
+              <article class="job card" data-tilt>
+                <div class="card__body flex items-center gap-4 p-5 sm:gap-5 sm:p-6">
+                  <span class="job__mark" aria-hidden="true">{initials(job.company)}</span>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <h3 class="text-lg font-bold tracking-tight text-white sm:text-xl">{job.company}</h3>
+                      {current && (
+                        <span class="inline-flex items-center gap-1.5 rounded-full border border-leaf/40 bg-leaf/10 px-2 py-0.5 font-mono text-[0.7rem] text-leaf">
+                          <span class="size-1.5 animate-pulse rounded-full bg-leaf" />
+                          current
+                        </span>
+                      )}
+                    </div>
+                    <p class="mt-1 flex items-center gap-1.5 text-sm text-muted">
+                      <svg class="size-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 14.5s5-4.3 5-8.2A5 5 0 0 0 3 6.3c0 3.9 5 8.2 5 8.2Z" stroke="currentColor" stroke-width="1.3" /><circle cx="8" cy="6.3" r="1.7" stroke="currentColor" stroke-width="1.3" /></svg>
+                      {job.location}
+                    </p>
+                    <p class="timeline__when-inline mt-1 font-mono text-xs text-soft/70">
+                      {formatMonth(job.start)} — {formatMonth(job.end)}
+                    </p>
+                  </div>
+                  <span class="job__dur font-mono" data-since={current ? job.start : undefined}>{formatDuration(months)}</span>
+                </div>
+                <div class="card__shine" aria-hidden="true" />
+                <div class="card__border" aria-hidden="true" />
+              </article>
+            </li>
+          );
+        })
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .timeline {
+    --rail-x: 1.1rem;
+    display: grid;
+    gap: 1.25rem;
+    padding-left: 3rem;
+  }
+  .timeline__rail {
+    position: absolute;
+    top: 0.5rem;
+    bottom: 0.5rem;
+    left: var(--rail-x);
+    width: 2px;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.07);
+    overflow: hidden;
+  }
+  .timeline__fill {
+    position: absolute;
+    inset: 0;
+    transform-origin: top;
+    transform: scaleY(var(--fill));
+    background: linear-gradient(180deg, #58a6ff, #bc8cff 45%, #ff6b9d);
+    box-shadow: 0 0 12px rgb(188 140 255 / 0.8);
+  }
+  .timeline__item {
+    position: relative;
+  }
+  .timeline__node {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--rail-x) - 3rem - 6px);
+    width: 14px;
+    height: 14px;
+    margin-top: -7px;
+    border-radius: 999px;
+    background: #0b0f19;
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 0 4px rgb(7 10 20), 0 0 16px var(--accent);
+    transition: transform 0.6s var(--ease-out-expo);
+    transform: scale(0.4);
+  }
+  .timeline__item.is-visible .timeline__node {
+    transform: scale(1);
+  }
+  .timeline__when {
+    display: none;
+  }
+  .job__mark {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.9rem;
+    font-weight: 800;
+    font-size: 0.95rem;
+    letter-spacing: 0.02em;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .job__dur {
+    flex-shrink: 0;
+    align-self: flex-start;
+    padding: 0.3rem 0.6rem;
+    border-radius: 0.6rem;
+    font-size: 0.72rem;
+    color: var(--color-soft);
+    background: rgb(255 255 255 / 0.04);
+    border: 1px solid rgb(255 255 255 / 0.07);
+    white-space: nowrap;
+  }
+  @media (max-width: 480px) {
+    .job__dur {
+      display: none;
+    }
+  }
+
+  /* desktop: dates sit in their own column left of the rail */
+  @media (min-width: 900px) {
+    .timeline {
+      --rail-x: 13.5rem;
+      padding-left: 0;
+      grid-template-columns: 1fr;
+    }
+    .timeline__item {
+      display: grid;
+      grid-template-columns: 11.5rem 1fr;
+      column-gap: 4rem;
+      align-items: center;
+    }
+    .timeline__node {
+      left: calc(var(--rail-x) - 6px);
+    }
+    .timeline__when {
+      display: block;
+      text-align: right;
+      font-size: 0.8rem;
+      color: var(--color-muted);
+    }
+    .timeline__when-inline {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { formatDuration, monthsBetween } from '../data/profile';
+
+  // keep "current" durations accurate between deploys
+  document.querySelectorAll<HTMLElement>('[data-since]').forEach((el) => {
+    el.textContent = formatDuration(monthsBetween(el.dataset.since!, null));
+  });
+
+  // the rail fills as the timeline scrolls through the viewport
+  const tl = document.getElementById('timeline')!;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    tl.style.setProperty('--fill', '1');
+  } else {
+    let ticking = false;
+    const update = () => {
+      const r = tl.getBoundingClientRect();
+      const p = (innerHeight * 0.6 - r.top) / r.height;
+      tl.style.setProperty('--fill', String(Math.min(Math.max(p, 0), 1)));
+      ticking = false;
+    };
+    addEventListener(
+      'scroll',
+      () => {
+        if (!ticking) requestAnimationFrame(update);
+        ticking = true;
+      },
+      { passive: true },
+    );
+    update();
+  }
+</script>

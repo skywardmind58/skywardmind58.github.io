@@ -1,14 +1,27 @@
 ---
 import '../styles/global.css';
 import { site } from '../data/site';
+import { education, profile, work } from '../data/profile';
 
 interface Props {
   title?: string;
   description?: string;
 }
-const { title = site.title, description = site.description } = Astro.props;
+const { title = `${profile.name} · ${site.title}`, description = `${profile.name}, ${site.description}` } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL('/og.png', Astro.site);
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: profile.name,
+  jobTitle: site.title,
+  url: Astro.site?.href,
+  email: `mailto:${profile.email}`,
+  address: { '@type': 'PostalAddress', addressLocality: 'Orlando', addressRegion: 'FL', addressCountry: 'US' },
+  worksFor: work.filter((j) => j.end === null).map((j) => ({ '@type': 'Organization', name: j.company })),
+  alumniOf: education.map((d) => ({ '@type': 'CollegeOrUniversity', name: d.school })),
+  sameAs: [profile.linkedin, profile.github],
+};
 ---
 
 <!doctype html>
@@ -32,6 +45,8 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="author" content={profile.name} />
+    <script type="application/ld+json" set:html={JSON.stringify(person)} />
 
     <script is:inline>
       document.documentElement.classList.replace('no-js', 'js');

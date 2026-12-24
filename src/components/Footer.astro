@@ -1,4 +1,5 @@
 ---
+import { profile } from '../data/profile';
 const year = new Date().getFullYear();
 ---
 
@@ -10,13 +11,45 @@ const year = new Date().getFullYear();
   </div>
   <div class="container-x relative flex flex-col items-center gap-6 py-16 text-center">
     <img src="/favicon.svg" alt="" width="44" height="44" />
-    <p class="max-w-md text-balance text-soft/80">
+    <p class="text-lg font-semibold text-white">{profile.name}</p>
+    <ul class="flex items-center gap-2" aria-label="Elsewhere">
+      <li><a class="social" href={`mailto:${profile.email}`} aria-label="Email"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"></rect><path d="m4 7 8 6 8-6" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path></svg></a></li>
+      <li><a class="social" href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z"></path></svg></a></li>
+      <li><a class="social" href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57v-2c-3.34.73-4.04-1.6-4.04-1.6-.55-1.4-1.34-1.77-1.34-1.77-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.3.76-1.6-2.66-.31-5.47-1.34-5.47-5.94 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.53.11-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.3-1.55 3.3-1.23 3.3-1.23.65 1.65.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.82 1.1.82 2.22v3.29c0 .32.21.7.83.58A12 12 0 0 0 12 .3Z"></path></svg></a></li>
+    </ul>
+    <p class="max-w-md text-sm text-balance text-soft/70">
       Designed and engineered from scratch with Astro, Three.js, Tailwind CSS and TypeScript.
     </p>
     <a href="#top" class="group inline-flex items-center gap-2 font-mono text-sm text-muted transition-colors hover:text-fg">
       <svg class="size-4 transition-transform duration-300 group-hover:-translate-y-0.5" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 13V3m0 0L4 7m4-4 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
       back to top
     </a>
-    <p class="font-mono text-xs text-white/30">© {year}</p>
+    <p class="font-mono text-xs text-white/30">© {year} {profile.name}</p>
   </div>
 </footer>
+
+<style>
+  .social {
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 0.8rem;
+    color: var(--color-soft);
+    border: 1px solid rgb(255 255 255 / 0.08);
+    background: rgb(255 255 255 / 0.03);
+    transition:
+      transform 0.35s var(--ease-out-expo),
+      color 0.3s,
+      border-color 0.3s;
+  }
+  .social:hover {
+    transform: translateY(-3px);
+    color: #fff;
+    border-color: rgb(188 140 255 / 0.55);
+  }
+  .social svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+</style>
